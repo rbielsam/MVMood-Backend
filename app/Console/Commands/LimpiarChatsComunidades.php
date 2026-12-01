@@ -39,7 +39,7 @@ class LimpiarChatsComunidades extends Command
         $modo = $dryRun ? 'simulación (--dry-run)' : 'real';
         $mensaje = "Limpieza de chats en modo {$modo}: {$total} chat(s) ".($dryRun ? 'se borrarían' : 'borrados');
 
-        Log::info($mensaje);
+        Log::warning($mensaje);
         $this->info($mensaje);
 
         return self::SUCCESS;
