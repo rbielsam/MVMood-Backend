@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Comentario;
 use App\Models\Publicacion;
 use Illuminate\Http\Request;
-use App\Models\Comentario;
 use Illuminate\Support\Facades\Auth;
 
 class ComentarioController extends Controller
 {
-
     /**
      * Store a newly created resource in storage.
      */
@@ -47,17 +46,16 @@ class ComentarioController extends Controller
     {
         $comentario = Comentario::findOrFail($uuid);
 
-        if($comentario->user_id !== Auth::id()) {
+        if ($comentario->user_id !== Auth::id() && ! Auth::user()->isAdmin()) {
             return response()->json([
-                'message' => 'no puedes eliminar comentario no tuyo',
+                'message' => 'No puedes eliminar un comentario que no es tuyo',
             ], 403);
         }
 
         $comentario->delete();
+
         return response()->json([
             'message' => 'El comentario se ha eliminado correctamente',
         ], 200);
     }
-
-
 }
