@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Publicacion;
 use App\Models\User;
+use App\Models\UserComunidad;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -14,11 +15,18 @@ class PublicacionesTest extends TestCase
 
     private function crearUsuario(string $nickname): User
     {
-        return User::create([
+        $user = User::create([
             'nickname' => $nickname,
             'email' => $nickname.'@institutmvm.cat',
             'password' => 'password123',
         ]);
+
+        UserComunidad::create([
+            'user_id' => $user->id,
+            'comunidad' => 'instituto',
+        ]);
+
+        return $user->refresh();
     }
 
     public function test_usuario_normal_crea_una_publicacion(): void
@@ -94,6 +102,7 @@ class PublicacionesTest extends TestCase
         Publicacion::create([
             'user_id' => $user->id,
             'contenido' => 'Publicación visible en el home',
+            'comunidad' => 'instituto',
         ]);
 
         Sanctum::actingAs($user);

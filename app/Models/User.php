@@ -68,4 +68,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->belongsToMany(Chat::class, 'chat_user')->withPivot('last_read_at');
     }
+
+    public function comunidades()
+    {
+        return $this->hasMany(UserComunidad::class, 'user_id');
+    }
 }

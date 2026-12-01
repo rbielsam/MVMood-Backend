@@ -35,6 +35,7 @@ class ComentariosTest extends TestCase
         $publicacion = Publicacion::create([
             'user_id' => $autor->id,
             'contenido' => 'Publicación de prueba',
+            'comunidad' => 'instituto',
         ]);
 
         return Comentario::create([
@@ -98,6 +99,7 @@ class ComentariosTest extends TestCase
         $publicacion = Publicacion::create([
             'user_id' => $autor->id,
             'contenido' => 'Publicación de prueba',
+            'comunidad' => 'instituto',
         ]);
 
         Sanctum::actingAs($admin);

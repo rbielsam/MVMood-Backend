@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\UserComunidad;
 use App\Models\UserWhitelist;
+use App\Support\Comunidades;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -12,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class RegisterController extends Controller
 {
-    public function register(Request $request){
+    public function register(Request $request)
+    {
 
         $validated = $request->validate([
             'nickname' => 'required|string|max:255',
@@ -26,7 +29,7 @@ class RegisterController extends Controller
             'email.email' => 'El email debe ser valido',
             'email.unique' => 'Ya hay una cuenta con este email',
             'password.required' => 'La contraseña es requerida',
-            'password.min'  => 'La contraseña debe tener al menos 8 caracteres',
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres',
             'password.confirmed' => 'Las contraseñas no coinciden',
         ]);
 
@@ -36,7 +39,7 @@ class RegisterController extends Controller
             ? null
             : UserWhitelist::where('email', $validated['email'])->first();
 
-        if (!$dominioPermitido && !$entradaWhitelist) {
+        if (! $dominioPermitido && ! $entradaWhitelist) {
             throw ValidationException::withMessages([
                 'email' => 'El email debe acabar con "@institutmvm.cat"',
             ]);
@@ -48,8 +51,16 @@ class RegisterController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        $user->rol = $dominioPermitido ? 'user' : $entradaWhitelist->rol;
-        $user->save();
+        $comunidad = $dominioPermitido ? 'instituto' : $entradaWhitelist->comunidad;
+
+        if (! in_array($comunidad, Comunidades::catalogo(), true)) {
+            $comunidad = 'instituto';
+        }
+
+        UserComunidad::create([
+            'user_id' => $user->id,
+            'comunidad' => $comunidad,
+        ]);
 
         if ($entradaWhitelist) {
             $entradaWhitelist->used_at = now();

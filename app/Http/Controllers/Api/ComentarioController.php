@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Comentario;
 use App\Models\Publicacion;
+use App\Support\Comunidades;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,13 +16,25 @@ class ComentarioController extends Controller
      */
     public function store(Request $request, $uuid)
     {
-        if (Auth::user()->isAdmin()) {
+        $user = Auth::user();
+
+        if ($user->isAdmin()) {
             return response()->json([
                 'message' => 'El admin no puede crear un comentario',
             ], 403);
         }
 
         $publicacion = Publicacion::findOrFail($uuid);
+
+        if (Comunidades::delUsuario($user) === []) {
+            return response()->json([
+                'message' => 'No perteneces a ninguna comunidad',
+            ], 403);
+        }
+
+        if (! Comunidades::puedeVer($user, $publicacion->comunidad)) {
+            abort(404);
+        }
 
         $request->validate([
             'contenido' => 'required|string|max:500',

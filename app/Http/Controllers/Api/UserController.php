@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\UserComunidad;
 use App\Models\UserWhitelist;
+use App\Support\Comunidades;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -12,15 +14,17 @@ use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
-    public function index() {
+    public function index()
+    {
         $user = Auth::user();
 
         return response()->json([
-            'id'    => $user->id,
+            'id' => $user->id,
             'nickname' => $user->nickname,
-            'email'    => $user->email,
-            'foto_perfil' => $user->foto_perfil?Storage::url($user->foto_perfil):null,
-            'rol'     => $user->rol
+            'email' => $user->email,
+            'foto_perfil' => $user->foto_perfil ? Storage::url($user->foto_perfil) : null,
+            'rol' => $user->rol,
+            'comunidades' => Comunidades::delUsuario($user),
         ], 200);
     }
     /*public function editarPerfil()
@@ -29,7 +33,8 @@ class UserController extends Controller
         return view('perfil.editar', ['user' => $user]);
     }*/
 
-    public function updatePerfil(Request $request){
+    public function updatePerfil(Request $request)
+    {
 
         $user = Auth::user();
 
@@ -43,40 +48,43 @@ class UserController extends Controller
             'foto_perfil.mimes' => 'La imagen debe ser jpeg, png, jpg o gif',
             'foto_perfil.max' => 'La imagen no puede superar los 3MB',
         ]);
-        if($request->has('nickname')){
+        if ($request->has('nickname')) {
             $user->nickname = $request->nickname;
         }
-        if($request->hasFile('foto_perfil')){
-            if($user->foto_perfil){
+        if ($request->hasFile('foto_perfil')) {
+            if ($user->foto_perfil) {
                 Storage::disk('public')->delete($user->foto_perfil);
             }
 
-            $ruta = $request->file('foto_perfil')->store('fotos_perfil','public');
+            $ruta = $request->file('foto_perfil')->store('fotos_perfil', 'public');
             $user->foto_perfil = $ruta;
         }
         $user->save();
+
         return response()->json([
             'message' => 'Perfil actualizado correctamente',
             'user' => [
-                'id'    => $user->id,
+                'id' => $user->id,
                 'nickname' => $user->nickname,
-                'foto_perfil' => $user->foto_perfil?Storage::url($user->foto_perfil):null,
-                ],
-        ],200);
+                'foto_perfil' => $user->foto_perfil ? Storage::url($user->foto_perfil) : null,
+            ],
+        ], 200);
     }
-    public function changePassword(Request $request){
+
+    public function changePassword(Request $request)
+    {
         $user = Auth::user();
         $validated = $request->validate([
             'password_antigua' => 'required|string',
             'password_nueva' => 'required|string|min:8|confirmed',
         ], [
-            'password_antigua.required'  => 'La contraseña actual es incorrecta',
-            'password_nueva.required'    => 'La nueva contraseña es obligatoria',
-            'password_nueva.min'        => 'La nueva contraseña debe tener minimo 8 characteres',
-            'password_nueva.confirmed'  => 'Las contraseñas no coinciden',
+            'password_antigua.required' => 'La contraseña actual es incorrecta',
+            'password_nueva.required' => 'La nueva contraseña es obligatoria',
+            'password_nueva.min' => 'La nueva contraseña debe tener minimo 8 characteres',
+            'password_nueva.confirmed' => 'Las contraseñas no coinciden',
         ]);
 
-        if(!Hash::check($validated['password_antigua'], $user->password)){
+        if (! Hash::check($validated['password_antigua'], $user->password)) {
             return response()->json([
                 'message' => 'La contraseña actual es incorrecta',
             ], 403);
@@ -84,16 +92,34 @@ class UserController extends Controller
         $user->password = Hash::make($validated['password_nueva']);
         $user->save();
         $user->tokens()->delete();
+
         return response()->json([
-            'message' => 'Se ha actualizado la contraseña correctamente. Vuelve a iniciar sesión'
+            'message' => 'Se ha actualizado la contraseña correctamente. Vuelve a iniciar sesión',
         ], 200);
     }
 
-    public function getUsers() {
-        return User::select('id', 'nickname', 'foto_perfil')->where('id', '!=', auth()->id())->get();
+    public function getUsers(Request $request)
+    {
+        $user = Auth::user();
+
+        $comunidad = $request->query('comunidad') ?: Comunidades::porDefecto($user);
+
+        if (! Comunidades::puedeVer($user, $comunidad)) {
+            return response()->json([
+                'message' => 'No tienes acceso a esta comunidad',
+            ], 403);
+        }
+
+        $idsComunidad = UserComunidad::where('comunidad', $comunidad)->pluck('user_id');
+
+        return User::select('id', 'nickname', 'foto_perfil')
+            ->whereIn('id', $idsComunidad)
+            ->where('id', '!=', $user->id)
+            ->get();
     }
 
-    public function deleteUser() {
+    public function deleteUser()
+    {
         $user = Auth::user();
 
         $user->chats()->delete();
@@ -108,7 +134,7 @@ class UserController extends Controller
         UserWhitelist::where('email', $email)->delete();
 
         return response()->json([
-            'message' => 'Cuenta eliminada'
+            'message' => 'Cuenta eliminada',
         ], 200);
     }
- }
+}

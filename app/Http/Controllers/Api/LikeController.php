@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Like;
 use App\Models\Publicacion;
+use App\Support\Comunidades;
 use Illuminate\Support\Facades\Auth;
 
 class LikeController extends Controller
 {
     public function guardarLike($uuid)
     {
-        if (Auth::user()->isAdmin()){
+        $user = Auth::user();
+
+        if ($user->isAdmin()) {
             return response()->json([
                 'message' => 'Admin no puede dar like',
             ], 403);
@@ -19,12 +22,23 @@ class LikeController extends Controller
 
         $publicacion = Publicacion::findOrFail($uuid);
 
-        $likeExiste= Like::where('user_id', Auth::id())
+        if (Comunidades::delUsuario($user) === []) {
+            return response()->json([
+                'message' => 'No perteneces a ninguna comunidad',
+            ], 403);
+        }
+
+        if (! Comunidades::puedeVer($user, $publicacion->comunidad)) {
+            abort(404);
+        }
+
+        $likeExiste = Like::where('user_id', Auth::id())
             ->where('publicacion_id', $publicacion->id)
             ->first();
 
-        if ( $likeExiste){
+        if ($likeExiste) {
             $likeExiste->delete();
+
             return response()->json([
                 'message' => 'Se ha borrado el like',
                 'likes_count' => $publicacion->likes()->count(),
@@ -32,7 +46,7 @@ class LikeController extends Controller
         }
 
         Like::create([
-            'user_id'   =>Auth::id(),
+            'user_id' => Auth::id(),
             'publicacion_id' => $publicacion->id,
 
         ]);

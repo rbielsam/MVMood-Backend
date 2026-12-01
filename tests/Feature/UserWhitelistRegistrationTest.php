@@ -25,11 +25,12 @@ class UserWhitelistRegistrationTest extends TestCase
 
         $user = User::where('email', 'alumno@institutmvm.cat')->first();
         $this->assertSame('user', $user->rol);
+        $this->assertSame('instituto', $user->comunidades()->value('comunidad'));
     }
 
-    public function test_registro_con_email_de_whitelist_crea_rol_daw_y_marca_used_at(): void
+    public function test_registro_con_email_de_whitelist_crea_comunidad_daw_y_marca_used_at(): void
     {
-        UserWhitelist::create(['email' => 'daw@gmail.com', 'rol' => 'daw']);
+        UserWhitelist::create(['email' => 'daw@gmail.com', 'comunidad' => 'daw']);
 
         $response = $this->postJson('/api/register', [
             'nickname' => 'alumno_daw',
@@ -41,7 +42,8 @@ class UserWhitelistRegistrationTest extends TestCase
         $response->assertStatus(201);
 
         $user = User::where('email', 'daw@gmail.com')->first();
-        $this->assertSame('daw', $user->rol);
+        $this->assertSame('user', $user->rol);
+        $this->assertSame('daw', $user->comunidades()->value('comunidad'));
         $this->assertNull($user->email_verified_at);
         $this->assertNotNull(UserWhitelist::where('email', 'daw@gmail.com')->first()->used_at);
     }
@@ -62,15 +64,13 @@ class UserWhitelistRegistrationTest extends TestCase
 
     public function test_borrar_cuenta_de_whitelist_elimina_tambien_la_excepcion(): void
     {
-        UserWhitelist::create(['email' => 'daw@gmail.com', 'rol' => 'daw']);
+        UserWhitelist::create(['email' => 'daw@gmail.com', 'comunidad' => 'daw']);
 
         $user = User::create([
             'nickname' => 'alumno_daw',
             'email' => 'daw@gmail.com',
             'password' => 'password123',
         ]);
-        $user->rol = 'daw';
-        $user->save();
 
         Sanctum::actingAs($user);
 
@@ -82,7 +82,7 @@ class UserWhitelistRegistrationTest extends TestCase
 
     public function test_borrar_cuenta_de_dominio_no_toca_la_whitelist(): void
     {
-        UserWhitelist::create(['email' => 'otro@gmail.com', 'rol' => 'daw']);
+        UserWhitelist::create(['email' => 'otro@gmail.com', 'comunidad' => 'daw']);
 
         $user = User::create([
             'nickname' => 'alumno',

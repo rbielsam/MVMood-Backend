@@ -6,6 +6,7 @@ use App\Events\EnviarMensaje;
 use App\Http\Controllers\Controller;
 use App\Models\Chat;
 use App\Models\User;
+use App\Support\Comunidades;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -37,6 +38,12 @@ class ChatController extends Controller
             ->first();
 
         if (! $chat) {
+            if (! $emisor->isAdmin() && ! Comunidades::comparten($emisor, $receptor)) {
+                return response()->json([
+                    'message' => 'No puedes iniciar una conversación con alguien de otra comunidad',
+                ], 403);
+            }
+
             // $chat = Chat::create(['uuid' => Str::uuid()]);
             $chat = Chat::create(['id' => Str::uuid(), 'nombre' => null]);
             $chat->usuarios()->attach([$emisor->id, $receptor->id]);

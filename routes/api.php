@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ComentarioController;
 use App\Http\Controllers\Api\LikeController;
 use App\Http\Controllers\Api\PublicacionesController;
 use App\Http\Controllers\Api\UserController;
+use App\Support\Comunidades;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
@@ -17,7 +18,11 @@ use Illuminate\Support\Facades\Route;
 Broadcast::routes(['middleware' => ['auth:sanctum']]);
 
 Route::get('/user', function (Request $request) {
-    return $request->user();
+    $user = $request->user();
+
+    return response()->json(array_merge($user->toArray(), [
+        'comunidades' => Comunidades::delUsuario($user),
+    ]));
 })->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {

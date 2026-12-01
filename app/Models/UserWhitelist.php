@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['email', 'rol', 'used_at'])]
+#[Fillable(['email', 'comunidad', 'used_at'])]
 class UserWhitelist extends Model
 {
     protected $table = 'user_whitelist';

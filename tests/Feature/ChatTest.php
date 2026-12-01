@@ -6,6 +6,7 @@ use App\Events\EnviarMensaje;
 use App\Models\Chat;
 use App\Models\Mensaje;
 use App\Models\User;
+use App\Models\UserComunidad;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,11 +16,18 @@ class ChatTest extends TestCase
 
     private function crearUsuario(string $nickname): User
     {
-        return User::create([
+        $user = User::create([
             'nickname' => $nickname,
             'email' => $nickname.'@institutmvm.cat',
             'password' => 'password',
         ]);
+
+        UserComunidad::create([
+            'user_id' => $user->id,
+            'comunidad' => 'instituto',
+        ]);
+
+        return $user->refresh();
     }
 
     public function test_enviar_crea_chat_y_mensaje(): void

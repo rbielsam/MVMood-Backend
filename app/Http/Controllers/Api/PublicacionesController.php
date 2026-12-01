@@ -5,14 +5,23 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Bloqueo;
 use App\Models\Publicacion;
+use App\Support\Comunidades;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class PublicacionesController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
+
+        $comunidad = $request->query('comunidad') ?: Comunidades::porDefecto($user);
+
+        if (! Comunidades::puedeVer($user, $comunidad)) {
+            return response()->json([
+                'message' => 'No tienes acceso a esta comunidad',
+            ], 403);
+        }
 
         $bloqueados = $user->bloqueados()->pluck('bloqueado_id')
             ->merge(Bloqueo::where('bloqueado_id', $user->id)->pluck('bloqueador_id'));
@@ -20,6 +29,7 @@ class PublicacionesController extends Controller
         $publicaciones = Publicacion::with(['user:id,nickname,foto_perfil'])
             ->withCount('comentarios')
             ->withCount('likes')
+            ->where('comunidad', $comunidad)
             ->whereNotIn('user_id', $bloqueados)
             ->orderBy('created_at', 'desc')
             ->paginate(6);
@@ -47,6 +57,15 @@ class PublicacionesController extends Controller
                 'message' => 'El administrador no puede crear publicaciones',
             ], 403);
         }
+
+        $comunidad = $request->input('comunidad') ?: Comunidades::porDefecto($user);
+
+        if (! Comunidades::puedeVer($user, $comunidad)) {
+            return response()->json([
+                'message' => 'No puedes publicar en esta comunidad',
+            ], 403);
+        }
+
         $request->validate([
             'contenido' => ['required', 'max:500'],
             'imagen' => ['nullable', 'image'],
@@ -75,7 +94,7 @@ class PublicacionesController extends Controller
             'user_id' => Auth::id(),
             'contenido' => $request->input('contenido'),
             'imagen' => $imagenUrl,
-            // 'imagen'     => null,
+            'comunidad' => $comunidad,
         ]);
 
         return response()->json([
@@ -160,6 +179,11 @@ class PublicacionesController extends Controller
     public function likes($uuid)
     {
         $publicacion = Publicacion::findOrFail($uuid);
+
+        if (! Comunidades::puedeVer(Auth::user(), $publicacion->comunidad)) {
+            abort(404);
+        }
+
         $likes = $publicacion->likes()->with('user:id,nickname,foto_perfil')->get()
             ->map(fn ($like) => $like->user);
 
@@ -169,6 +193,11 @@ class PublicacionesController extends Controller
     public function comentarios($uuid)
     {
         $publicacion = Publicacion::findOrFail($uuid);
+
+        if (! Comunidades::puedeVer(Auth::user(), $publicacion->comunidad)) {
+            abort(404);
+        }
+
         $comentarios = $publicacion->comentarios()
             ->with('user:id,nickname,foto_perfil')
             ->orderBy('created_at', 'desc')
