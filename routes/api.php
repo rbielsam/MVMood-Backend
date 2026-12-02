@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\ContenidoAdminController;
+use App\Http\Controllers\Api\Admin\UsuarioAdminController;
+use App\Http\Controllers\Api\Admin\WhitelistAdminController;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\RegisterController;
@@ -73,6 +76,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/perfil/password', [UserController::class, 'changePassword']);
     Route::get('/users', [UserController::class, 'getUsers']);
     Route::delete('/perfil/delete', [UserController::class, 'deleteUser']);
+});
+
+Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
+    Route::get('/usuarios', [UsuarioAdminController::class, 'index']);
+    Route::post('/usuarios', [UsuarioAdminController::class, 'store']);
+    Route::put('/usuarios/{id}/comunidades', [UsuarioAdminController::class, 'comunidades']);
+    Route::get('/usuarios/{id}/chats-afectados', [UsuarioAdminController::class, 'chatsAfectados']);
+    Route::put('/usuarios/{id}/baneo', [UsuarioAdminController::class, 'baneo']);
+    Route::delete('/usuarios/{id}', [UsuarioAdminController::class, 'destroy']);
+
+    Route::delete('/publicaciones/{uuid}', [ContenidoAdminController::class, 'destroyPublicacion']);
+    Route::delete('/comentarios/{uuid}', [ContenidoAdminController::class, 'destroyComentario']);
+
+    Route::get('/whitelist', [WhitelistAdminController::class, 'index']);
+    Route::post('/whitelist', [WhitelistAdminController::class, 'store']);
+    Route::delete('/whitelist/{id}', [WhitelistAdminController::class, 'destroy']);
 });
 
 Route::middleware('auth:sanctum')->group(function () {

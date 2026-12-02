@@ -51,16 +51,25 @@ class RegisterController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        $comunidad = $dominioPermitido ? 'instituto' : $entradaWhitelist->comunidad;
+        $comunidades = $dominioPermitido
+            ? ['instituto']
+            : ($entradaWhitelist->comunidades ?? []);
 
-        if (! in_array($comunidad, Comunidades::catalogo(), true)) {
-            $comunidad = 'instituto';
+        $comunidades = array_values(array_unique(array_filter(
+            $comunidades,
+            fn ($comunidad) => in_array($comunidad, Comunidades::catalogo(), true)
+        )));
+
+        if ($comunidades === []) {
+            $comunidades = ['instituto'];
         }
 
-        UserComunidad::create([
-            'user_id' => $user->id,
-            'comunidad' => $comunidad,
-        ]);
+        foreach ($comunidades as $comunidad) {
+            UserComunidad::create([
+                'user_id' => $user->id,
+                'comunidad' => $comunidad,
+            ]);
+        }
 
         if ($entradaWhitelist) {
             $entradaWhitelist->used_at = now();

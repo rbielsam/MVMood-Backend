@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserComunidad;
-use App\Models\UserWhitelist;
+use App\Support\BorrarUsuario;
 use App\Support\Comunidades;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -120,18 +120,7 @@ class UserController extends Controller
 
     public function deleteUser()
     {
-        $user = Auth::user();
-
-        $user->chats()->delete();
-        $user->comentarios()->delete();
-        $user->likes()->delete();
-        $user->publicaciones()->delete();
-        $user->tokens()->delete();
-
-        $email = $user->email;
-        $user->delete();
-
-        UserWhitelist::where('email', $email)->delete();
+        BorrarUsuario::ejecutar(Auth::user());
 
         return response()->json([
             'message' => 'Cuenta eliminada',

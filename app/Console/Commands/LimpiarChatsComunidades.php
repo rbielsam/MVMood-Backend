@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Chat;
-use App\Support\Comunidades;
+use App\Support\LimpiezaChats;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -20,11 +20,7 @@ class LimpiarChatsComunidades extends Command
 
         Chat::with('usuarios')->chunkById(100, function ($chats) use ($dryRun, &$total) {
             foreach ($chats as $chat) {
-                if ($chat->usuarios->contains(fn ($usuario) => $usuario->isAdmin())) {
-                    continue;
-                }
-
-                if ($this->compartenComunidad($chat)) {
+                if (! LimpiezaChats::debeBorrarse($chat)) {
                     continue;
                 }
 
@@ -43,20 +39,5 @@ class LimpiarChatsComunidades extends Command
         $this->info($mensaje);
 
         return self::SUCCESS;
-    }
-
-    private function compartenComunidad(Chat $chat): bool
-    {
-        $comunes = null;
-
-        foreach ($chat->usuarios as $usuario) {
-            $propias = Comunidades::delUsuario($usuario);
-
-            $comunes = $comunes === null
-                ? $propias
-                : array_intersect($comunes, $propias);
-        }
-
-        return ! empty($comunes);
     }
 }

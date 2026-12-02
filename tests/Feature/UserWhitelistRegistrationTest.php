@@ -30,7 +30,7 @@ class UserWhitelistRegistrationTest extends TestCase
 
     public function test_registro_con_email_de_whitelist_crea_comunidad_daw_y_marca_used_at(): void
     {
-        UserWhitelist::create(['email' => 'daw@gmail.com', 'comunidad' => 'daw']);
+        UserWhitelist::create(['email' => 'daw@gmail.com', 'comunidades' => ['daw']]);
 
         $response = $this->postJson('/api/register', [
             'nickname' => 'alumno_daw',
@@ -46,6 +46,27 @@ class UserWhitelistRegistrationTest extends TestCase
         $this->assertSame('daw', $user->comunidades()->value('comunidad'));
         $this->assertNull($user->email_verified_at);
         $this->assertNotNull(UserWhitelist::where('email', 'daw@gmail.com')->first()->used_at);
+    }
+
+    public function test_registro_con_whitelist_de_dos_comunidades_crea_las_dos(): void
+    {
+        UserWhitelist::create(['email' => 'dos@gmail.com', 'comunidades' => ['instituto', 'daw']]);
+
+        $response = $this->postJson('/api/register', [
+            'nickname' => 'dos_comunidades',
+            'email' => 'dos@gmail.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertStatus(201);
+
+        $user = User::where('email', 'dos@gmail.com')->first();
+
+        $this->assertEqualsCanonicalizing(
+            ['instituto', 'daw'],
+            $user->comunidades()->pluck('comunidad')->all()
+        );
     }
 
     public function test_registro_con_email_no_autorizado_devuelve_el_mismo_error(): void
@@ -64,7 +85,7 @@ class UserWhitelistRegistrationTest extends TestCase
 
     public function test_borrar_cuenta_de_whitelist_elimina_tambien_la_excepcion(): void
     {
-        UserWhitelist::create(['email' => 'daw@gmail.com', 'comunidad' => 'daw']);
+        UserWhitelist::create(['email' => 'daw@gmail.com', 'comunidades' => ['daw']]);
 
         $user = User::create([
             'nickname' => 'alumno_daw',
@@ -82,7 +103,7 @@ class UserWhitelistRegistrationTest extends TestCase
 
     public function test_borrar_cuenta_de_dominio_no_toca_la_whitelist(): void
     {
-        UserWhitelist::create(['email' => 'otro@gmail.com', 'comunidad' => 'daw']);
+        UserWhitelist::create(['email' => 'otro@gmail.com', 'comunidades' => ['daw']]);
 
         $user = User::create([
             'nickname' => 'alumno',
