@@ -53,6 +53,10 @@ class UsuarioAdminController extends Controller
             'password' => 'required|string|min:8',
             'comunidades' => 'required|array|min:1',
             'comunidades.*' => Rule::in(Comunidades::catalogo()),
+            'rol' => 'sometimes|in:user,demo',
+            'escritura' => 'sometimes|boolean',
+            'zonas' => 'sometimes|array',
+            'zonas.*' => Rule::in(User::ZONAS),
         ], [
             'nickname.required' => 'El nombre de usuario es obligatorio',
             'email.required' => 'El email es obligatorio',
@@ -63,7 +67,11 @@ class UsuarioAdminController extends Controller
             'comunidades.required' => 'Elige al menos una comunidad',
             'comunidades.min' => 'Elige al menos una comunidad',
             'comunidades.*.in' => 'Alguna comunidad no es válida',
+            'rol.in' => 'El tipo de cuenta no es válido',
+            'zonas.*.in' => 'Alguna zona no es válida',
         ]);
+
+        $rol = $validated['rol'] ?? 'user';
 
         $user = User::create([
             'nickname' => $validated['nickname'],
@@ -71,10 +79,21 @@ class UsuarioAdminController extends Controller
             'password' => $validated['password'],
         ]);
 
-        $user->forceFill([
-            'rol' => 'user',
+        $atributos = [
+            'rol' => $rol,
             'email_verified_at' => now(),
-        ])->save();
+        ];
+
+        if ($rol === 'demo') {
+            $zonas = $validated['zonas'] ?? User::ZONAS;
+
+            $atributos['permisos'] = [
+                'escritura' => (bool) ($validated['escritura'] ?? false),
+                'zonas' => array_values(array_intersect(User::ZONAS, $zonas)),
+            ];
+        }
+
+        $user->forceFill($atributos)->save();
 
         foreach ($validated['comunidades'] as $comunidad) {
             UserComunidad::create([
@@ -152,6 +171,40 @@ class UsuarioAdminController extends Controller
         ]);
     }
 
+    public function permisos(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        if (! $user->isDemo()) {
+            return response()->json([
+                'message' => 'Solo las cuentas de demostración tienen permisos configurables',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'escritura' => 'required|boolean',
+            'zonas' => 'required|array',
+            'zonas.*' => Rule::in(User::ZONAS),
+        ], [
+            'zonas.required' => 'Elige las zonas visibles',
+            'zonas.*.in' => 'Alguna zona no es válida',
+        ]);
+
+        $user->forceFill([
+            'permisos' => [
+                'escritura' => (bool) $validated['escritura'],
+                'zonas' => array_values(array_intersect(User::ZONAS, $validated['zonas'])),
+            ],
+        ])->save();
+
+        Log::warning("Permisos de la cuenta demo {$user->id} actualizados por admin {$request->user()->id}");
+
+        return response()->json([
+            'message' => 'Permisos actualizados',
+            'usuario' => $this->datos($user->fresh('comunidades')),
+        ]);
+    }
+
     public function baneo(Request $request, $id)
     {
         $user = User::findOrFail($id);
@@ -207,6 +260,7 @@ class UsuarioAdminController extends Controller
             'email' => $user->email,
             'rol' => $user->rol,
             'comunidades' => $this->comunidadesDe($user),
+            'permisos' => $user->permisosNormalizados(),
             'email_verified_at' => $user->email_verified_at,
             'banned_at' => $user->banned_at,
             'created_at' => $user->created_at,

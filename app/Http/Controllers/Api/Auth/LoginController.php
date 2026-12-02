@@ -65,6 +65,7 @@ class LoginController extends Controller
                 'email' => $user->email,
                 'rol' => $user->rol,
                 'comunidades' => Comunidades::delUsuario($user),
+                'permisos' => $user->permisosNormalizados(),
             ],
         ], 200);
     }

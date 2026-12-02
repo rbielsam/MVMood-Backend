@@ -21,6 +21,13 @@ class ChatController extends Controller
         ]);
 
         $emisor = auth()->user();
+
+        if ($emisor->isDemo()) {
+            return response()->json([
+                'message' => 'La cuenta de demostración no puede enviar mensajes',
+            ], 403);
+        }
+
         // $receptor = User::where('uuid', $request->receptor_uuid)->first();
         $receptor = User::find($request->receptor_id);
 
@@ -29,6 +36,12 @@ class ChatController extends Controller
                 'error' => 'El recepto no existe',
                 'receptor_id_recibido' => $request->receptor_id,
             ], 422);
+        }
+
+        if ($receptor->isDemo()) {
+            return response()->json([
+                'message' => 'No puedes iniciar una conversación con una cuenta de demostración',
+            ], 403);
         }
 
         // 1. Buscar o crear el chat 1 a 1

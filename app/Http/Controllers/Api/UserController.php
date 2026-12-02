@@ -25,6 +25,7 @@ class UserController extends Controller
             'foto_perfil' => $user->foto_perfil ? Storage::url($user->foto_perfil) : null,
             'rol' => $user->rol,
             'comunidades' => Comunidades::delUsuario($user),
+            'permisos' => $user->permisosNormalizados(),
         ], 200);
     }
     /*public function editarPerfil()
@@ -74,6 +75,13 @@ class UserController extends Controller
     public function changePassword(Request $request)
     {
         $user = Auth::user();
+
+        if ($user->isDemo()) {
+            return response()->json([
+                'message' => 'La cuenta de demostración no puede cambiar la contraseña',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'password_antigua' => 'required|string',
             'password_nueva' => 'required|string|min:8|confirmed',
@@ -115,12 +123,21 @@ class UserController extends Controller
         return User::select('id', 'nickname', 'foto_perfil')
             ->whereIn('id', $idsComunidad)
             ->where('id', '!=', $user->id)
+            ->where('rol', '!=', 'demo')
             ->get();
     }
 
     public function deleteUser()
     {
-        BorrarUsuario::ejecutar(Auth::user());
+        $user = Auth::user();
+
+        if ($user->isDemo()) {
+            return response()->json([
+                'message' => 'La cuenta de demostración no puede eliminarse a sí misma',
+            ], 403);
+        }
+
+        BorrarUsuario::ejecutar($user);
 
         return response()->json([
             'message' => 'Cuenta eliminada',

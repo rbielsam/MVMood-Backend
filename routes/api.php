@@ -25,6 +25,7 @@ Route::get('/user', function (Request $request) {
 
     return response()->json(array_merge($user->toArray(), [
         'comunidades' => Comunidades::delUsuario($user),
+        'permisos' => $user->permisosNormalizados(),
     ]));
 })->middleware('auth:sanctum');
 
@@ -51,30 +52,44 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout']);
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'zona:muro'])->group(function () {
     Route::get('/home', [PublicacionesController::class, 'index']);
+    Route::get('/publicaciones/{uuid}/likes', [PublicacionesController::class, 'likes']);
+});
+
+Route::middleware(['auth:sanctum', 'zona:comentarios'])->group(function () {
+    Route::get('/publicaciones/{uuid}/comentarios', [PublicacionesController::class, 'comentarios']);
+});
+
+Route::middleware(['auth:sanctum', 'escritura'])->group(function () {
     Route::post('/create', [PublicacionesController::class, 'store']);
     Route::put('/publicaciones/{uuid}', [PublicacionesController::class, 'update']);
     Route::delete('/publicaciones/{uuid}', [PublicacionesController::class, 'eliminar']);
-    Route::get('/publicaciones/{uuid}/likes', [PublicacionesController::class, 'likes']);
-    Route::get('/publicaciones/{uuid}/comentarios', [PublicacionesController::class, 'comentarios']);
     Route::post('/publicaciones/{uuid}/comentarios', [ComentarioController::class, 'store']);
     Route::delete('/comentarios/{uuid}', [ComentarioController::class, 'eliminar']);
     Route::post('/publicaciones/{uuid}/like', [LikeController::class, 'guardarLike']);
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'zona:chat'])->group(function () {
     Route::get('/chats', [ChatController::class, 'misChats']);
     Route::get('/chats/{chatId}/mensajes', [ChatController::class, 'mostrarMensajes']);
-    Route::post('/chats/enviar', [ChatController::class, 'enviar']);
     Route::post('/chats/{chatId}/leer', [ChatController::class, 'marcarLeido']);
+    Route::get('/users', [UserController::class, 'getUsers']);
+});
+
+Route::middleware(['auth:sanctum', 'zona:perfil'])->group(function () {
+    Route::get('/perfil', [UserController::class, 'index']);
+    Route::get('/usuarios/bloqueados', [BloqueoController::class, 'listaBloqueados']);
+});
+
+Route::middleware(['auth:sanctum', 'escritura'])->group(function () {
+    Route::post('/perfil', [UserController::class, 'updatePerfil']);
+    Route::post('/usuarios/{uuid}/bloquear', [BloqueoController::class, 'bloquear']);
+    Route::post('/chats/enviar', [ChatController::class, 'enviar']);
 });
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/perfil', [UserController::class, 'index']);
-    Route::post('/perfil', [UserController::class, 'updatePerfil']);
     Route::put('/perfil/password', [UserController::class, 'changePassword']);
-    Route::get('/users', [UserController::class, 'getUsers']);
     Route::delete('/perfil/delete', [UserController::class, 'deleteUser']);
 });
 
@@ -82,6 +97,7 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('/usuarios', [UsuarioAdminController::class, 'index']);
     Route::post('/usuarios', [UsuarioAdminController::class, 'store']);
     Route::put('/usuarios/{id}/comunidades', [UsuarioAdminController::class, 'comunidades']);
+    Route::put('/usuarios/{id}/permisos', [UsuarioAdminController::class, 'permisos']);
     Route::get('/usuarios/{id}/chats-afectados', [UsuarioAdminController::class, 'chatsAfectados']);
     Route::put('/usuarios/{id}/baneo', [UsuarioAdminController::class, 'baneo']);
     Route::delete('/usuarios/{id}', [UsuarioAdminController::class, 'destroy']);
@@ -92,9 +108,4 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('/whitelist', [WhitelistAdminController::class, 'index']);
     Route::post('/whitelist', [WhitelistAdminController::class, 'store']);
     Route::delete('/whitelist/{id}', [WhitelistAdminController::class, 'destroy']);
-});
-
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/usuarios/bloqueados', [BloqueoController::class, 'listaBloqueados']);
-    Route::post('/usuarios/{uuid}/bloquear', [BloqueoController::class, 'bloquear']);
 });
