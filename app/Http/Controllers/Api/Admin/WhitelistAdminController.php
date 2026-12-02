@@ -30,7 +30,7 @@ class WhitelistAdminController extends Controller
         $validated = $request->validate([
             'email' => 'required|email|max:255|unique:user_whitelist,email',
             'comunidades' => 'required|array|min:1',
-            'comunidades.*' => Rule::in(Comunidades::catalogo()),
+            'comunidades.*' => Rule::in(Comunidades::asignablesWhitelist()),
         ], [
             'email.required' => 'El email es obligatorio',
             'email.email' => 'El email debe ser válido',

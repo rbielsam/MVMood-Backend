@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\ContenidoAdminController;
 use App\Http\Controllers\Api\Admin\UsuarioAdminController;
 use App\Http\Controllers\Api\Admin\WhitelistAdminController;
+use App\Http\Controllers\Api\Auth\DemoLoginController;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\RegisterController;
@@ -41,6 +42,9 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::post('/register', [RegisterController::class, 'register']);
 
 Route::post('/login', [LoginController::class, 'login']);
+
+Route::post('/demo/login', [DemoLoginController::class, 'login'])
+    ->middleware('throttle:10,1');
 
 Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLink'])
     ->middleware('throttle:6,1');

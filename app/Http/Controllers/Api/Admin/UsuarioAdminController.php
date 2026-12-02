@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UsuarioAdminController extends Controller
 {
@@ -72,6 +73,13 @@ class UsuarioAdminController extends Controller
         ]);
 
         $rol = $validated['rol'] ?? 'user';
+        $comunidades = array_values(array_unique($validated['comunidades']));
+
+        if ($rol === 'demo' && $comunidades !== ['demo']) {
+            throw ValidationException::withMessages([
+                'comunidades' => 'Una cuenta demo solo puede pertenecer a la comunidad demo',
+            ]);
+        }
 
         $user = User::create([
             'nickname' => $validated['nickname'],
@@ -95,7 +103,7 @@ class UsuarioAdminController extends Controller
 
         $user->forceFill($atributos)->save();
 
-        foreach ($validated['comunidades'] as $comunidad) {
+        foreach ($comunidades as $comunidad) {
             UserComunidad::create([
                 'user_id' => $user->id,
                 'comunidad' => $comunidad,
@@ -147,12 +155,20 @@ class UsuarioAdminController extends Controller
             'comunidades.*.in' => 'Alguna comunidad no es válida',
         ]);
 
-        $afectados = LimpiezaChats::afectadosPor($user, $validated['comunidades']);
+        $comunidades = array_values(array_unique($validated['comunidades']));
 
-        DB::transaction(function () use ($user, $validated, $afectados) {
+        if ($user->isDemo() && $comunidades !== ['demo']) {
+            return response()->json([
+                'message' => 'Una cuenta demo solo puede pertenecer a la comunidad demo',
+            ], 422);
+        }
+
+        $afectados = LimpiezaChats::afectadosPor($user, $comunidades);
+
+        DB::transaction(function () use ($user, $comunidades, $afectados) {
             UserComunidad::where('user_id', $user->id)->delete();
 
-            foreach ($validated['comunidades'] as $comunidad) {
+            foreach ($comunidades as $comunidad) {
                 UserComunidad::create([
                     'user_id' => $user->id,
                     'comunidad' => $comunidad,

@@ -3,4 +3,5 @@
 return [
     'instituto',
     'daw',
+    'demo',
 ];

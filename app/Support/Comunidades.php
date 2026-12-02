@@ -17,6 +17,18 @@ final class Comunidades
         return config('comunidades', []);
     }
 
+    /**
+     * Comunidades que puede elegir un correo externo en la whitelist.
+     *
+     * La comunidad demo se reserva a la cuenta de demostración y al panel.
+     *
+     * @return array<int, string>
+     */
+    public static function asignablesWhitelist(): array
+    {
+        return array_values(array_diff(self::catalogo(), ['demo']));
+    }
+
     public static function delUsuario(User $user): array
     {
         if ($user->isAdmin()) {

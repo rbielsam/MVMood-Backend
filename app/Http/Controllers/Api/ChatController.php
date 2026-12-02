@@ -22,12 +22,6 @@ class ChatController extends Controller
 
         $emisor = auth()->user();
 
-        if ($emisor->isDemo()) {
-            return response()->json([
-                'message' => 'La cuenta de demostración no puede enviar mensajes',
-            ], 403);
-        }
-
         // $receptor = User::where('uuid', $request->receptor_uuid)->first();
         $receptor = User::find($request->receptor_id);
 

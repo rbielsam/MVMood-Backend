@@ -96,13 +96,14 @@ class DemoAccountTest extends TestCase
             'nickname' => 'invitado',
             'email' => 'invitado@example.com',
             'password' => 'password123',
-            'comunidades' => ['instituto'],
+            'comunidades' => ['demo'],
             'rol' => 'demo',
             'escritura' => false,
             'zonas' => ['muro', 'perfil'],
         ])
             ->assertCreated()
             ->assertJsonPath('usuario.rol', 'demo')
+            ->assertJsonPath('usuario.comunidades', ['demo'])
             ->assertJsonPath('usuario.permisos.escritura', false)
             ->assertJsonPath('usuario.permisos.zonas', ['muro', 'perfil']);
 
@@ -182,10 +183,10 @@ class DemoAccountTest extends TestCase
         $this->postJson('/api/perfil', ['nickname' => 'demo_editado'])->assertOk();
     }
 
-    public function test_la_demo_nunca_usa_el_chat_ni_cambia_contrasena_ni_se_borra(): void
+    public function test_la_demo_sin_escritura_no_usa_el_chat_ni_cambia_contrasena_ni_se_borra(): void
     {
         $companero = $this->crearUsuario('companero');
-        $demo = $this->crearUsuario('demo', ['instituto'], 'demo', $this->permisosDemo(true));
+        $demo = $this->crearUsuario('demo', ['instituto'], 'demo', $this->permisosDemo(false));
 
         Sanctum::actingAs($demo);
 
@@ -203,6 +204,19 @@ class DemoAccountTest extends TestCase
         $this->deleteJson('/api/perfil/delete')->assertForbidden();
 
         $this->assertNotNull(User::find($demo->id));
+    }
+
+    public function test_la_demo_con_escritura_puede_enviar_mensajes_en_un_chat_existente(): void
+    {
+        $companero = $this->crearUsuario('companero');
+        $demo = $this->crearUsuario('demo', ['instituto'], 'demo', $this->permisosDemo(true));
+
+        Sanctum::actingAs($demo);
+
+        $this->postJson('/api/chats/enviar', [
+            'receptor_id' => $companero->id,
+            'contenido' => 'Hola',
+        ])->assertCreated();
     }
 
     public function test_la_demo_no_aparece_en_la_lista_de_usuarios_y_no_se_puede_chatear_con_ella(): void

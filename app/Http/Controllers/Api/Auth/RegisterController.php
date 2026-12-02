@@ -57,7 +57,7 @@ class RegisterController extends Controller
 
         $comunidades = array_values(array_unique(array_filter(
             $comunidades,
-            fn ($comunidad) => in_array($comunidad, Comunidades::catalogo(), true)
+            fn ($comunidad) => in_array($comunidad, Comunidades::asignablesWhitelist(), true)
         )));
 
         if ($comunidades === []) {
