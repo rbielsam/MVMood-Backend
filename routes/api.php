@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\ConfiguracionAdminController;
 use App\Http\Controllers\Api\Admin\ContenidoAdminController;
 use App\Http\Controllers\Api\Admin\UsuarioAdminController;
 use App\Http\Controllers\Api\Admin\WhitelistAdminController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\Auth\ResetPasswordController;
 use App\Http\Controllers\Api\BloqueoController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\ComentarioController;
+use App\Http\Controllers\Api\ConfiguracionController;
 use App\Http\Controllers\Api\LikeController;
 use App\Http\Controllers\Api\PublicacionesController;
 use App\Http\Controllers\Api\UserController;
@@ -29,6 +31,8 @@ Route::get('/user', function (Request $request) {
         'permisos' => $user->permisosNormalizados(),
     ]));
 })->middleware('auth:sanctum');
+
+Route::get('/configuracion', [ConfiguracionController::class, 'show']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/email/verify/status', function (Request $request) {
@@ -98,6 +102,9 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
+    Route::get('/configuracion', [ConfiguracionAdminController::class, 'show']);
+    Route::put('/configuracion', [ConfiguracionAdminController::class, 'update']);
+
     Route::get('/usuarios', [UsuarioAdminController::class, 'index']);
     Route::post('/usuarios', [UsuarioAdminController::class, 'store']);
     Route::put('/usuarios/{id}/comunidades', [UsuarioAdminController::class, 'comunidades']);
