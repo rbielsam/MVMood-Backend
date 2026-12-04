@@ -10,9 +10,11 @@ class ConfiguracionAdminController extends Controller
 {
     public function show()
     {
-        return response()->json([
-            'nieve' => Configuracion::nieve(),
-        ]);
+        return response()
+            ->json([
+                'nieve' => Configuracion::nieve(),
+            ])
+            ->header('Cache-Control', 'no-store');
     }
 
     public function update(Request $request)

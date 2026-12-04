@@ -31,6 +31,7 @@ class AjustesNieveTest extends TestCase
     {
         $this->getJson('/api/configuracion')
             ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['nieve' => false]);
     }
 
